@@ -1,35 +1,51 @@
-Welcome to the Suspicious-Login-Detector wiki!
+
+<img width="735" height="496" alt="suspicious-stamp" src="https://github.com/user-attachments/assets/858fe06c-ad2e-48a3-945b-328b8b95cc54" />
+
 # Suspicious Login Detector
 
-## So, what does this actually do?
-This is a security monitoring tool written in Java. It acts like a digital security guard for a login system. 
+# "I'm watching you..."
 
-Imagine a hacker trying to guess a user's password by trying thousands of combinations in a few seconds. Or imagine a user who normally logs in from New York suddenly logging in from Russia at 3 AM. This tool catches those patterns. It reads through every login attempt, scores the risk, and tells you exactly which accounts look like they're under attack and why.
+*In Dexter, Sergeant Doakes had a habit of trusting his instincts a little too much. As it turns out, sometimes suspicion is worth investigating.*
 
-## How I built it (The Architecture)
-I kept things clean by splitting the app into four separate pieces. This way, if I need to change how the database works, I don't break the display logic.
+In cybersecurity, suspicious activity deserves the same attention. Meet the digital equivalent of Sergeant Doakes: a Java-based monitoring application that examines authentication logs, identifies unusual activity, and assigns risk scores to potentially suspicious login attempts.
 
-*   **`DatabaseManager`**: This is the setup crew. It connects to MySQL and inserts test data so we have something to analyze.
-*   **`LoginDetector`**: This is the brain. It reads the pending logins from the database, applies the scoring rules, and updates the database with the risk level.
-*   **`ReportGenerator`**: This is the dashboard. It queries the database for anything flagged as Suspicious or High Risk and prints a clean summary to the console.
-*   **`EdgeCaseTester`**: This is my quality assurance. I use it to insert specific scenarios (like exactly 4 failures vs 5 failures) to make sure the detector isn't overreacting or missing real threats.
+**Because when it comes to security, it's better to investigate a red flag than ignore it.**
 
-## The Rules I Built (The Scoring System)
-Every login attempt gets a score. If the score hits 5 or more, it gets flagged.
+## What caught Doakes' attention?
+The detector focuses on identifying patterns that could indicate suspicious authentication activity. Rather than treating every failed login as a security incident, it evaluates multiple indicators and combines them into a risk score. This helps distinguish ordinary login errors from activity that may require further investigation.
+
+## Behind the Investigation (The Architecture)
+The application is built using a modular structure to separate concerns. The logic, database operations, and reporting are handled by independent classes, so a change in one does not break the others.
+
+*   **`DatabaseManager`**: Handles the MySQL connection and database operations, including inserting test login records.
+*   **`LoginDetector`**: Retrieves pending login attempts, evaluates them against the detection rules, and updates their risk classifications.
+*   **`ReportGenerator`**: Retrieves the login attempts that have already been classified as Suspicious or High Risk by the detector and displays them in a console report.
+*   **`EdgeCaseTester`**: Tests boundary conditions and specific login scenarios to check that the detection rules behave as expected.
+
+## The Investigation Process
+Here is how a login attempt moves through the system:
+
+1.  **Login Records:** Authentication attempts are logged and stored in the MySQL database.
+2.  **Detection:** `LoginDetector` queries the database for all attempts marked as "Pending".
+3.  **Risk Assessment:** The detection rules apply logic, accumulating a risk score based on the indicators.
+4.  **Classification and Reporting:** The attempt is classified as Normal, Suspicious, or High Risk. The results are written back to the database. `ReportGenerator` then retrieves the flagged records and displays them.
+
+## The Suspicion Scorecard (The Rules)
+Every login attempt gets a score. A single login can trigger multiple rules. For example, if a user fails 5 times rapidly, they get +5 points for the rapid failures, **plus** +1 point for each individual failed attempt (resulting in a very high score).
 
 | Rule | What it looks for | Points |
 | :--- | :--- | :--- |
-| **Failed Attempt** | Any failed login. (Failures add up). | +1 |
-| **Rapid Failures** | 5 or more failures within a 10-minute window. (Brute-force attack). | +5 |
-| **New IP** | A successful login from an IP address the user has never used before. | +2 |
-| **Odd Hour** | A login attempt between 12 AM and 5 AM (when users are usually asleep). | +2 |
+| **Failed Attempt** | Any failed login. | +1 |
+| **Rapid Failures** | 5 or more failures within a 10-minute window. | +5 |
+| **New IP** | A successful login from an IP the user hasn't used before. | +2 |
+| **Odd Hour** | A login attempt between 12 AM and 5 AM. | +2 |
 
 **The Final Score:**
-*   **0 - 2 points:** Normal. No worries.
-*   **3 - 4 points:** Suspicious. Keep an eye on it.
-*   **5+ points:** High Risk. Investigate immediately.
+*   **0 - 2 points:** Normal
+*   **3 - 4 points:** Suspicious
+*   **5+ points:** High Risk (Requires Investigation)
 
-## The Database
+## Where the Evidence Lives (The Database)
 I used **MySQL** to store the login attempts. 
 
 Here is the exact SQL I used to create the table:
